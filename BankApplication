@@ -1,0 +1,170 @@
+import java.util.*;
+import java.sql.*;
+
+public class BankApplication {
+    public static void main(String[] args) throws Exception {
+        // Jdbc Connection
+        Class.forName("com.mysql.cj.jdbc.Driver");
+        String url = "jdbc:mysql://localhost:3306/bankApplication";
+        String username = "root";
+        String password = "1212";
+        Connection con = DriverManager.getConnection(url, username, password);
+
+        String table = "create table user( id int primary Key, username varchar(20), amount float)";
+        Statement st = con.createStatement();
+
+        Scanner in = new Scanner(System.in);
+
+        while (true) {
+            System.out.println("===== BANK MENU =====");
+            System.out.println("1. Create Account");
+            System.out.println("2. Check Account Details");
+            System.out.println("3. Deposit Amount");
+            System.out.println("4. Withdraw Amount");
+            System.out.println("5. Exit");
+            System.out.print("Select Operation: ");
+
+            int choice = in.nextInt();
+
+            switch (choice) {
+
+                case 1:
+
+                    System.out.print("Enter Account ID: ");
+                    int id = in.nextInt();
+
+                    System.out.print("Enter Holder Name: ");
+                    String name = in.next();
+
+                    String insert = "insert into users values(?, ?, ?)";
+                    PreparedStatement pr = con.prepareStatement(insert);
+                    pr.setInt(1, id);
+                    pr.setString(2, name);
+                    pr.setFloat(3, 0.0F);
+                    pr.executeUpdate();
+
+                    System.out.println("Account created successfully.");
+                    break;
+
+                case 2:
+                    System.out.print("Enter Account Number : ");
+                    int userid = in.nextInt();
+                    try {
+                        String read = "select * from users where id =" + userid;
+                        ResultSet rs = st.executeQuery(read);
+                        while(rs.next()) {
+                            System.out.println();
+                            System.out.println("Account Id: "+ rs.getInt(1));
+                            System.out.println("Account Holder name : " + rs.getString(2));
+                            System.out.println("current Balance : " + rs.getFloat(3));
+                        }
+                    } catch (Exception e) {
+                        System.out.println("Invalid Account check account number or create Account...");
+                    }
+
+                    break;
+
+                case 3:
+
+                    System.out.print("Enter Account Number : ");
+                    int userid1 = in.nextInt();
+
+                    System.out.print("Enter Deposit Amount : ");
+                    float depoamount = in.nextFloat();
+
+                    try {
+
+                        String read1 = "select amount from users where id = ?";
+                        PreparedStatement ps1 = con.prepareStatement(read1);
+                        ps1.setInt(1, userid1);
+
+                        ResultSet rs = ps1.executeQuery();
+
+                        if(rs.next()) {
+
+                            float balance = rs.getFloat(1);
+                            float newbalance = balance + depoamount;
+
+                            PreparedStatement ps = con.prepareStatement(
+                                    "update users set amount = ? where id = ?"
+                            );
+
+                            ps.setFloat(1, newbalance);
+                            ps.setInt(2, userid1);
+
+                            ps.executeUpdate();
+
+                            System.out.println("Amount Deposited Successfully");
+                            System.out.println("Current Balance : " + newbalance);
+
+                        } else {
+                            System.out.println("Account Not Found");
+                        }
+
+                    } catch (Exception e) {
+                        System.out.println(e.getMessage());
+                    }
+
+                    break;
+
+                case 4:
+
+                    System.out.print("Enter Account Number: ");
+                    int userid2 = in.nextInt();
+
+                    System.out.print("Enter Withdraw Amount: ");
+                    float withdrawAmount = in.nextFloat();
+
+                    try {
+
+                        String selectSql = "select amount from users where id = ?";
+                        PreparedStatement ps1 = con.prepareStatement(selectSql);
+                        ps1.setInt(1, userid2);
+
+                        ResultSet rs = ps1.executeQuery();
+
+                        if (rs.next()) {
+
+                            float balance = rs.getFloat(1);
+
+                            if (balance >= withdrawAmount) {
+
+                                float newBalance = balance - withdrawAmount;
+
+                                String updateSql = "update users set amount = ? where id = ?";
+                                PreparedStatement ps2 = con.prepareStatement(updateSql);
+
+                                ps2.setFloat(1, newBalance);
+                                ps2.setInt(2, userid2);
+
+                                ps2.executeUpdate();
+
+                                System.out.println("Withdrawal Successful");
+                                System.out.println("Current Balance: " + newBalance);
+
+                            } else {
+                                System.out.println("Insufficient Balance");
+                                System.out.println("Available Balance: " + balance);
+                            }
+
+                        } else {
+                            System.out.println("Account Not Found");
+                        }
+
+                    } catch (Exception e) {
+                        System.out.println("Error: " + e.getMessage());
+                    }
+
+                    break;
+
+                case 5:
+                    System.out.println("Thank you for using the Bank Application.");
+                    in.close();
+                    System.exit(0);
+
+                default:
+                    System.out.println("Please enter a valid choice.");
+            }
+        }
+    }
+}
